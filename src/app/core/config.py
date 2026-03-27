@@ -15,7 +15,8 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/app"
+    MONGODB_URL: str = "mongodb://mongo:mongo@localhost:27017"
+    MONGODB_DB_NAME: str = "app"
 
 
 settings = Settings()

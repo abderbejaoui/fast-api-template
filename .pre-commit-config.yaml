@@ -1,42 +1,69 @@
 default_install_hook_types: [pre-commit, commit-msg]
 
 repos:
-  # ---- Standard safety hooks ------------------------------------------------
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+  # ── Local hooks with rich developer-friendly output ──────────────────────
+  - repo: local
     hooks:
+      # ── Safety hooks ─────────────────────────────────────────────────────
       - id: trailing-whitespace
+        name: "🧹  Trailing Whitespace"
+        entry: scripts/hooks/check-trailing-whitespace.sh
+        language: script
+        types: [text]
+
       - id: end-of-file-fixer
-      - id: check-yaml
-      - id: check-toml
-      - id: check-added-large-files
-        args: ["--maxkb=500"]
+        name: "📄  End of File Newline"
+        entry: scripts/hooks/check-eof.sh
+        language: script
+        types: [text]
+
+      - id: check-yaml-toml
+        name: "📋  Config File Syntax (YAML / TOML)"
+        entry: scripts/hooks/check-yaml.sh
+        language: script
+        types_or: [yaml, toml]
+
+      - id: check-large-files
+        name: "📦  Large File Check"
+        entry: scripts/hooks/check-large-files.sh
+        language: script
+
       - id: check-merge-conflict
+        name: "⚔️   Merge Conflict Markers"
+        entry: scripts/hooks/check-merge-conflict.sh
+        language: script
+        types: [text]
+
       - id: detect-private-key
+        name: "🔑  Private Key Detection"
+        entry: scripts/hooks/check-private-key.sh
+        language: script
+        types: [text]
 
-  # ---- Ruff  (lint + format) ------------------------------------------------
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.9.10
-    hooks:
-      - id: ruff
-        args: [--fix, --exit-non-zero-on-fix]
+      # ── Code quality ─────────────────────────────────────────────────────
+      - id: ruff-lint
+        name: "🔍  Ruff Lint"
+        entry: scripts/hooks/check-lint.sh
+        language: script
+        types: [python]
+
       - id: ruff-format
+        name: "🎨  Ruff Format"
+        entry: scripts/hooks/check-format.sh
+        language: script
+        types: [python]
 
-  # ---- MyPy  (type checking) ------------------------------------------------
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.14.1
-    hooks:
       - id: mypy
-        additional_dependencies:
-          - pydantic>=2.10
-          - pydantic-settings>=2.7
-          - fastapi>=0.115
-        args: [--config-file=pyproject.toml]
+        name: "🔒  MyPy Type Check"
+        entry: scripts/hooks/check-types.sh
+        language: script
+        types: [python]
         pass_filenames: false
 
-  # ---- Commitizen  (commit-msg stage) ----------------------------------------
-  - repo: https://github.com/commitizen-tools/commitizen
-    rev: v4.2.2
-    hooks:
+      # ── Commit message (commit-msg stage) ────────────────────────────────
       - id: commitizen
+        name: "📝  Commit Message (Conventional Commits)"
+        entry: scripts/hooks/check-commit-msg.sh
+        language: script
         stages: [commit-msg]
+        always_run: true

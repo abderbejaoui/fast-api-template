@@ -5,13 +5,14 @@ from fastapi import FastAPI
 
 from app.api.router import api_router
 from app.core.config import settings
+from app.core.database import mongodb
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    # Startup: add DB pool init, cache warm-up, etc.
+    await mongodb.connect()
     yield
-    # Shutdown: close connections, flush buffers, etc.
+    await mongodb.disconnect()
 
 
 def create_app() -> FastAPI:

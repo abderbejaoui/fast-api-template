@@ -9,6 +9,7 @@ dependencies = [
     "uvicorn[standard]>=0.34",
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
+    "motor>=3.6",
 ]
 
 [dependency-groups]
@@ -78,6 +79,10 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 show_error_codes = true
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = "motor.*"
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = "tests.*"
