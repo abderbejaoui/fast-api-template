@@ -3,16 +3,8 @@
 # Hook: Commitizen  —  validates commit message format
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
-
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-CYAN='\033[0;36m'
-BOLD='\033[1m'
-DIM='\033[2m'
-RESET='\033[0m'
-
-DIVIDER="${DIM}──────────────────────────────────────────────────────────────${RESET}"
+source "$(dirname "$0")/_common.sh"
+check_uv
 
 COMMIT_MSG_FILE="$1"
 COMMIT_MSG=$(head -n 1 "$COMMIT_MSG_FILE")
@@ -21,14 +13,32 @@ echo ""
 echo -e "${CYAN}${BOLD}📝  COMMIT MESSAGE CHECK${RESET}"
 echo -e "${DIVIDER}"
 
-uv run cz check --commit-msg-file "$COMMIT_MSG_FILE" > /dev/null 2>&1 && EXIT=0 || EXIT=$?
+OUTPUT=$(uv run cz check --commit-msg-file "$COMMIT_MSG_FILE" 2>&1) && EXIT=0 || EXIT=$?
 
+# ── Success ──────────────────────────────────────────────────────────────────
 if [ $EXIT -eq 0 ]; then
     echo -e "${GREEN}${BOLD}  ✓  Commit message is valid${RESET}"
     echo ""
     exit 0
 fi
 
+# ── Tool error (not a validation failure) ────────────────────────────────────
+# Exit 14 = commitizen validation failure. Anything else is a tool/setup error.
+if [ $EXIT -ne 14 ]; then
+    echo -e "${RED}${BOLD}  ⚠  TOOL ERROR — commitizen could not run${RESET}"
+    echo ""
+    echo -e "  ${DIM}Exit code: ${EXIT}${RESET}"
+    [ -n "$OUTPUT" ] && echo -e "  ${DIM}${OUTPUT}${RESET}"
+    echo ""
+    echo -e "${DIVIDER}"
+    echo -e "${YELLOW}${BOLD}  ⚡ HOW TO FIX${RESET}"
+    echo ""
+    echo -e "  ${BOLD}Re-install dependencies:${RESET}   ${CYAN}make dev${RESET}"
+    echo ""
+    exit $EXIT
+fi
+
+# ── Validation failure ───────────────────────────────────────────────────────
 echo -e "${RED}${BOLD}  ✗  Invalid commit message${RESET}"
 echo ""
 echo -e "  ${BOLD}Your message:${RESET}    ${RED}\"${COMMIT_MSG}\"${RESET}"
@@ -73,4 +83,4 @@ echo -e "             ${CYAN}git commit -m \"feat: <your description>\"${RESET}"
 echo ""
 echo -e "  ${DIM}Spec: https://www.conventionalcommits.org/en/v1.0.0/${RESET}"
 echo ""
-exit $EXIT
+exit 1
