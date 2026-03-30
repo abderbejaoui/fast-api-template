@@ -3,9 +3,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.router import api_router
-from app.core.config import settings
-from app.core.database import mongodb
+from config import settings
+from database import mongodb
+from modules.demo.controllers.demo_controller import router as demo_router
+from modules.health.controller import router as health_router
 
 
 @asynccontextmanager
@@ -22,7 +23,11 @@ def create_app() -> FastAPI:
         debug=settings.DEBUG,
         lifespan=lifespan,
     )
-    app.include_router(api_router)
+
+    # Register modules
+    app.include_router(health_router)
+    app.include_router(demo_router, prefix="/api")
+
     return app
 
 

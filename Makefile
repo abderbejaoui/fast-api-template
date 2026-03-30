@@ -38,7 +38,7 @@ cz:  ## Interactive conventional commit via Commitizen
 ## ---------- Run -------------------------------------------------------------
 
 run:  ## Start the dev server with hot-reload
-	uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+	uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000 --app-dir src
 
 ## ---------- Docker ----------------------------------------------------------
 

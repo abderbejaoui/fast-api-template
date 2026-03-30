@@ -46,7 +46,7 @@ make run
 ### Run with Docker
 
 ```bash
-make up      # starts app + PostgreSQL
+make up      # starts app + MongoDB
 make down    # stops everything
 ```
 
@@ -108,17 +108,18 @@ Hooks run automatically on every commit:
 ```
 fast-api-template/
 ├── src/
-│   └── app/
-│       ├── api/          # Route handlers
-│       │   ├── health.py
-│       │   └── router.py
-│       ├── core/         # Config, dependencies
-│       │   ├── config.py
-│       │   └── deps.py
-│       ├── models/       # DB / domain models
-│       ├── schemas/      # Pydantic schemas
-│       │   └── health.py
-│       └── main.py       # App factory
+│   ├── main.py              # App factory + router registration
+│   ├── config/              # pydantic-settings
+│   ├── database/            # MongoDB (index.py)
+│   ├── utils/               # Shared helpers
+│   └── modules/             # Feature modules (NestJS-style)
+│       ├── health/
+│       │   └── controller.py
+│       └── demo/
+│           ├── controllers/
+│           ├── services/
+│           ├── dtos/
+│           └── schemas/
 ├── tests/
 │   ├── conftest.py
 │   └── test_health.py
@@ -134,10 +135,3 @@ fast-api-template/
 ## License
 
 MIT
-# test
-# test
-# test
-# test
-# test
-# test line
-# another test

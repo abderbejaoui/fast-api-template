@@ -1,9 +1,11 @@
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
-from app.core.config import settings
+from config import settings
 
 
 class MongoDB:
+    """Manages the async MongoDB connection lifecycle."""
+
     client: AsyncIOMotorClient | None = None
     db: AsyncIOMotorDatabase | None = None
 
@@ -17,3 +19,9 @@ class MongoDB:
 
 
 mongodb = MongoDB()
+
+
+def get_db() -> AsyncIOMotorDatabase:
+    """FastAPI dependency — returns the active MongoDB database instance."""
+    assert mongodb.db is not None, "Database not initialised — is the app running?"
+    return mongodb.db

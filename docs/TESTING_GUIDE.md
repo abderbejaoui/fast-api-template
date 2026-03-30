@@ -158,7 +158,7 @@ git reset --hard HEAD~1
 
 ```bash
 # 1. Create a file with intentional problems
-cat > src/app/api/demo_lint.py << 'EOF'
+cat > src/utils/demo_lint.py << 'EOF'
 import os
 import sys
 import json
@@ -171,7 +171,7 @@ def say_hello(name):
 EOF
 
 # 2. Run Ruff lint on it
-uv run ruff check src/app/api/demo_lint.py
+uv run ruff check src/utils/demo_lint.py
 ```
 
 ### Expected Output
@@ -204,16 +204,16 @@ Each rule code means something specific:
 
 ```bash
 # Run with --fix to see Ruff auto-fix what it can
-uv run ruff check --fix src/app/api/demo_lint.py
+uv run ruff check --fix src/utils/demo_lint.py
 
 # Check what's left (print + unused var can't be auto-fixed safely)
-uv run ruff check src/app/api/demo_lint.py
+uv run ruff check src/utils/demo_lint.py
 ```
 
 ### Clean up
 
 ```bash
-rm src/app/api/demo_lint.py
+rm src/utils/demo_lint.py
 ```
 
 ---
@@ -226,7 +226,7 @@ rm src/app/api/demo_lint.py
 
 ```bash
 # 1. Create a file with terrible formatting
-cat > src/app/api/demo_format.py << 'EOF'
+cat > src/utils/demo_format.py << 'EOF'
 from pydantic import BaseModel
 
 
@@ -244,13 +244,13 @@ ITEMS = [  "apple",   "banana",
 EOF
 
 # 2. Check if formatting is needed (dry run)
-uv run ruff format --check src/app/api/demo_format.py
+uv run ruff format --check src/utils/demo_format.py
 ```
 
 ### Expected Output (check)
 
 ```
-Would reformat: src/app/api/demo_format.py
+Would reformat: src/utils/demo_format.py
 1 file would be reformatted
 ```
 
@@ -258,10 +258,10 @@ Would reformat: src/app/api/demo_format.py
 
 ```bash
 # 3. Actually format the file
-uv run ruff format src/app/api/demo_format.py
+uv run ruff format src/utils/demo_format.py
 
 # 4. View the result
-cat src/app/api/demo_format.py
+cat src/utils/demo_format.py
 ```
 
 ### Expected Output (after formatting)
@@ -294,7 +294,7 @@ ITEMS = ["apple", "banana", "cherry", "date", "elderberry", "fig", "grape"]
 ### Clean up
 
 ```bash
-rm src/app/api/demo_format.py
+rm src/utils/demo_format.py
 ```
 
 ---
@@ -307,7 +307,7 @@ rm src/app/api/demo_format.py
 
 ```bash
 # 1. Create a file with type errors
-cat > src/app/api/demo_types.py << 'EOF'
+cat > src/utils/demo_types.py << 'EOF'
 def add_numbers(a: int, b: int) -> int:
     return a + b
 
@@ -329,17 +329,17 @@ greet(123)
 EOF
 
 # 2. Run MyPy on the file
-uv run mypy src/app/api/demo_types.py
+uv run mypy src/utils/demo_types.py
 ```
 
 ### Expected Output
 
 ```
-src/app/api/demo_types.py:6: error: Incompatible types in assignment
+src/utils/demo_types.py:6: error: Incompatible types in assignment
     (expression has type "int", variable has type "str")  [assignment]
-src/app/api/demo_types.py:10: error: Argument 1 to "append" of "list"
+src/utils/demo_types.py:10: error: Argument 1 to "append" of "list"
     has incompatible type "int"; expected "str"  [arg-type]
-src/app/api/demo_types.py:18: error: Argument 1 to "greet"
+src/utils/demo_types.py:18: error: Argument 1 to "greet"
     has incompatible type "int"; expected "str"  [arg-type]
 Found 3 errors in 1 file (checked 1 source file)
 ```
@@ -355,14 +355,14 @@ Found 3 errors in 1 file (checked 1 source file)
 ### Bonus: test that clean code passes
 
 ```bash
-uv run mypy src/app/core/config.py
+uv run mypy src/config/settings.py
 # Expected: Success: no issues found in 1 source file
 ```
 
 ### Clean up
 
 ```bash
-rm src/app/api/demo_types.py
+rm src/utils/demo_types.py
 ```
 
 ---
@@ -375,20 +375,20 @@ rm src/app/api/demo_types.py
 
 ```bash
 # 1. Create a file with missing type annotations
-cat > src/app/api/demo_untyped.py << 'EOF'
+cat > src/utils/demo_untyped.py << 'EOF'
 def calculate_total(items, tax_rate):
     subtotal = sum(items)
     return subtotal * (1 + tax_rate)
 EOF
 
 # 2. Run MyPy
-uv run mypy src/app/api/demo_untyped.py
+uv run mypy src/utils/demo_untyped.py
 ```
 
 ### Expected Output
 
 ```
-src/app/api/demo_untyped.py:1: error: Function is missing a type annotation  [no-untyped-def]
+src/utils/demo_untyped.py:1: error: Function is missing a type annotation  [no-untyped-def]
 Found 1 error in 1 file (checked 1 source file)
 ```
 
@@ -400,7 +400,7 @@ Found 1 error in 1 file (checked 1 source file)
 ### Clean up
 
 ```bash
-rm src/app/api/demo_untyped.py
+rm src/utils/demo_untyped.py
 ```
 
 ---
@@ -413,10 +413,10 @@ rm src/app/api/demo_untyped.py
 
 ```bash
 # 1. Create a file with trailing spaces (the dots represent spaces)
-printf "hello   \nworld  \n" > src/app/api/demo_ws.py
+printf "hello   \nworld  \n" > src/utils/demo_ws.py
 
 # 2. Stage and commit
-git add src/app/api/demo_ws.py
+git add src/utils/demo_ws.py
 git commit -m "test: check trailing whitespace hook"
 ```
 
@@ -426,10 +426,10 @@ git commit -m "test: check trailing whitespace hook"
 
 ```bash
 # 1. Create a file without a trailing newline
-printf "hello" > src/app/api/demo_eof.py
+printf "hello" > src/utils/demo_eof.py
 
 # 2. Stage and commit
-git add src/app/api/demo_eof.py
+git add src/utils/demo_eof.py
 git commit -m "test: check end-of-file hook"
 ```
 
@@ -452,7 +452,7 @@ git commit -m "test: check large file hook"
 
 ```bash
 # 1. Create a file with conflict markers
-cat > src/app/api/demo_conflict.py << 'EOF'
+cat > src/utils/demo_conflict.py << 'EOF'
 def hello():
 <<<<<<< HEAD
     return "hello from main"
@@ -462,7 +462,7 @@ def hello():
 EOF
 
 # 2. Stage and commit
-git add src/app/api/demo_conflict.py
+git add src/utils/demo_conflict.py
 git commit -m "test: check merge conflict hook"
 ```
 
@@ -471,7 +471,7 @@ git commit -m "test: check merge conflict hook"
 ### Clean up all Test 8 files
 
 ```bash
-rm -f src/app/api/demo_ws.py src/app/api/demo_eof.py big_file.bin src/app/api/demo_conflict.py
+rm -f src/utils/demo_ws.py src/utils/demo_eof.py big_file.bin src/utils/demo_conflict.py
 git checkout -- .
 ```
 
@@ -485,7 +485,7 @@ git checkout -- .
 
 ```bash
 # 1. Create a file that violates MULTIPLE rules
-cat > src/app/api/demo_all.py << 'EOF'
+cat > src/utils/demo_all.py << 'EOF'
 import os
 import json
 
@@ -496,7 +496,7 @@ def bad_function(x,y):
 EOF
 
 # 2. Stage it
-git add src/app/api/demo_all.py
+git add src/utils/demo_all.py
 
 # 3. Try committing with a bad message
 git commit -m "added stuff"
@@ -530,7 +530,7 @@ commitizen check ................... Failed    ← bad commit message
 
 ```bash
 # 1. Fix the code
-cat > src/app/api/demo_all.py << 'EOF'
+cat > src/utils/demo_all.py << 'EOF'
 import logging
 
 logger = logging.getLogger(__name__)
@@ -543,7 +543,7 @@ def add_and_log(x: int, y: int) -> int:
 EOF
 
 # 2. Stage the fixed version
-git add src/app/api/demo_all.py
+git add src/utils/demo_all.py
 
 # 3. Commit with a valid message
 git commit -m "feat: add demo utility function"
@@ -555,7 +555,7 @@ git commit -m "feat: add demo utility function"
 
 ```bash
 git reset --hard HEAD~1
-rm -f src/app/api/demo_all.py
+rm -f src/utils/demo_all.py
 ```
 
 ---

@@ -27,7 +27,7 @@ This is **not** a full application — it is a **template / scaffold** designed 
 - A minimal but correctly structured **async FastAPI** app (Pydantic v2, lifespan events, dependency injection).
 - A locked-down **developer workflow**: every commit is automatically linted, formatted, type-checked, and validated against the Conventional Commits spec — before it ever reaches the repository.
 - **One command** (`make dev`) to go from a fresh clone to a fully functional dev environment.
-- **Docker-ready** deployment with PostgreSQL.
+- **Docker-ready** deployment with MongoDB.
 
 ---
 
@@ -36,23 +36,19 @@ This is **not** a full application — it is a **template / scaffold** designed 
 ```
 fast-api-template/
 │
-├── src/                          # All application source code
-│   └── app/
-│       ├── __init__.py
-│       ├── main.py               # FastAPI app factory + lifespan
-│       ├── api/                   # HTTP route handlers
-│       │   ├── __init__.py
-│       │   ├── router.py          # Central router that aggregates all sub-routers
-│       │   └── health.py          # GET /health endpoint
-│       ├── core/                  # Cross-cutting concerns
-│       │   ├── __init__.py
-│       │   ├── config.py          # Settings loaded from env vars / .env
-│       │   └── deps.py            # Reusable FastAPI dependencies (Depends)
-│       ├── models/                # Database / domain models (empty, ready to extend)
-│       │   └── __init__.py
-│       └── schemas/               # Pydantic request/response schemas
-│           ├── __init__.py
-│           └── health.py          # HealthResponse schema
+├── src/                          # All application source code (flat under src, no `app` package)
+│   ├── main.py                   # FastAPI app factory + lifespan + router registration
+│   ├── config/                   # pydantic-settings (`settings.py`)
+│   ├── database/                 # MongoDB connection (`index.py`, `get_db`)
+│   ├── utils/                    # Shared helpers (e.g. ObjectId typing)
+│   └── modules/                  # Feature modules (NestJS-style)
+│       ├── health/
+│       │   └── controller.py     # GET /health
+│       └── demo/
+│           ├── controllers/      # APIRouter + routes
+│           ├── services/         # Business logic + Motor queries
+│           ├── dtos/             # Pydantic input/output models
+│           └── schemas/          # Collection names + indexes
 │
 ├── tests/                         # Test suite
 │   ├── __init__.py
@@ -64,7 +60,7 @@ fast-api-template/
 ├── .pre-commit-config.yaml        # Git hook definitions
 ├── Makefile                       # Developer convenience commands
 ├── Dockerfile                     # Production container image
-├── docker-compose.yml             # Multi-service local stack (app + PostgreSQL)
+├── docker-compose.yml             # Multi-service local stack (app + MongoDB)
 ├── .env.example                   # Template for environment variables
 ├── .env                           # Local environment variables (git-ignored)
 ├── .gitignore                     # Files excluded from version control
@@ -73,48 +69,39 @@ fast-api-template/
 
 ### Why the `src/` layout?
 
-The `src/app/` layout prevents accidental imports from the project root. Python can only import `app` from the installed package, not by accidentally finding a local directory. This is a widely recommended best practice for publishable Python packages.
+Application code lives directly under `src/`: top-level packages (`config`, `database`, `modules`, `utils`) plus `main.py`. Tests and tools use `pythonpath = ["src"]` (pytest) or `uvicorn ... --app-dir src` so imports resolve without an extra `app` package layer.
 
 ---
 
 ## 3. Application Code — What Each File Does
 
-### `src/app/main.py` — App Factory
+### `src/main.py` — App Factory
 
 - **`create_app()`** — Factory function that builds and returns a configured `FastAPI` instance. This pattern makes it easy to create fresh app instances for testing or with different configs.
 - **`lifespan()`** — Async context manager for startup/shutdown lifecycle events (e.g. initialising a DB connection pool on startup, closing it on shutdown). Uses the modern `lifespan` parameter instead of the deprecated `@app.on_event` decorators.
-- **`app`** — Module-level instance used by uvicorn: `uvicorn app.main:app`.
+- **`app`** — Module-level FastAPI instance used by uvicorn: `uvicorn main:app --app-dir src`.
 
-### `src/app/core/config.py` — Settings
+### `src/config/settings.py` — Settings
 
 - **`Settings`** class — Inherits from `pydantic_settings.BaseSettings`. Reads configuration from environment variables and `.env` file automatically.
 - Every setting has a sensible default so the app can start with zero configuration.
-- Fields: `APP_NAME`, `APP_VERSION`, `DEBUG`, `HOST`, `PORT`, `DATABASE_URL`.
+- Fields: `APP_NAME`, `APP_VERSION`, `DEBUG`, `HOST`, `PORT`, `MONGODB_URL`, `MONGODB_DB_NAME`.
 
-### `src/app/core/deps.py` — Dependency Injection
+### `src/database/index.py` — MongoDB
 
-- **`get_settings()`** — Returns a cached `Settings` instance. Decorated with `@lru_cache` so the `.env` file is only parsed once.
-- Intended to be used as a FastAPI dependency: `Depends(get_settings)`.
-- This is the place to add more reusable dependencies (DB sessions, auth, etc.).
+- **`MongoDB`** class — Holds `AsyncIOMotorClient` and database handle; `connect()` / `disconnect()` run from the app lifespan.
+- **`get_db()`** — FastAPI dependency that returns `AsyncIOMotorDatabase` for use in controllers/services.
 
-### `src/app/api/router.py` — Central Router
+### `src/modules/health/controller.py` — Health Check
 
-- Aggregates all feature routers into a single `api_router`.
-- `main.py` only needs to include this one router — new feature routers are added here.
+- **`GET /health`** — Returns `{"status": "ok", "app_name": "...", "version": "..."}` from `config.settings`.
 
-### `src/app/api/health.py` — Health Check Endpoint
+### `src/modules/demo/` — Example Feature Module
 
-- **`GET /health`** — Returns `{"status": "ok", "app_name": "...", "version": "..."}`.
-- Uses `Annotated[Settings, Depends(get_settings)]` — the modern FastAPI dependency injection pattern that avoids Ruff's B008 rule violation.
-- Useful for load balancer health probes, Kubernetes liveness checks, and smoke tests.
-
-### `src/app/schemas/health.py` — Response Schema
-
-- **`HealthResponse`** — Pydantic v2 `BaseModel` defining the exact shape of the `/health` response. Provides automatic validation, serialisation, and OpenAPI documentation.
-
-### `src/app/models/` — Domain Models (empty)
-
-- Placeholder package for SQLAlchemy / ORM models. Ready to extend when you add a database layer.
+- **`controllers/demo_controller.py`** — REST routes under `/api/demos` (CRUD demo).
+- **`services/demo_service.py`** — Motor collection access for the `demos` collection.
+- **`dtos/`** — Request/response Pydantic models.
+- **`schemas/demo_schema.py`** — Collection name and index definitions.
 
 ---
 
@@ -124,7 +111,7 @@ The `src/app/` layout prevents accidental imports from the project root. Python 
 |---|---|
 | `.env.example` | Checked into git. Documents every env var the app expects, with safe defaults. |
 | `.env` | **Git-ignored.** Your local overrides. Copied from `.env.example`. |
-| `src/app/core/config.py` | Pydantic-settings class that reads `.env` + real environment variables. |
+| `src/config/settings.py` | Pydantic-settings class that reads `.env` + real environment variables. |
 
 ### Environment Variables
 
@@ -135,7 +122,8 @@ The `src/app/` layout prevents accidental imports from the project root. Python 
 | `DEBUG` | `bool` | `false` | Enables FastAPI debug mode |
 | `HOST` | `str` | `0.0.0.0` | Server bind address |
 | `PORT` | `int` | `8000` | Server port |
-| `DATABASE_URL` | `str` | `postgresql+asyncpg://...` | Async PostgreSQL connection string |
+| `MONGODB_URL` | `str` | `mongodb://mongo:mongo@localhost:27017` | MongoDB connection URI |
+| `MONGODB_DB_NAME` | `str` | `app` | Database name |
 
 Pydantic-settings reads values in this priority order: **real env vars > `.env` file > class defaults**.
 
@@ -242,7 +230,7 @@ The `Makefile` provides short, memorable aliases for common workflows:
 - **Installs uv** directly from the official container image (`ghcr.io/astral-sh/uv`).
 - **Two-step install:** copies `pyproject.toml` + `uv.lock` first (to cache the dependency layer), then copies source code. This means rebuilds only re-install deps when `pyproject.toml` changes.
 - **Production-only deps:** `--no-dev` flag excludes Ruff, MyPy, pytest, etc.
-- **Runs as:** `uvicorn app.main:app` on port 8000.
+- **Runs as:** `uvicorn main:app --app-dir src` on port 8000.
 
 ### `docker-compose.yml`
 
@@ -251,10 +239,10 @@ Defines two services:
 | Service | Image | Purpose |
 |---|---|---|
 | `app` | Built from `./Dockerfile` | The FastAPI application |
-| `db` | `postgres:16-alpine` | PostgreSQL database |
+| `db` | `mongo:7` | MongoDB database |
 
-- The `app` service waits for `db` to be healthy before starting (using `pg_isready` health check).
-- PostgreSQL data persists in a named volume (`pgdata`).
+- The `app` service waits for `db` to be healthy before starting (using a `mongosh` ping health check).
+- MongoDB data persists in a named volume (`mongodata`).
 - Environment is loaded from `.env`.
 
 ---
